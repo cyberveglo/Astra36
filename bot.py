@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 BLOOM_URL = os.getenv("BLOOM_URL","https://cyberveglo.github.io/Astra36/")
 CARDS = {"bloom":"для тебя 🌸", "secret":"кое-что важное 🤍", "retro":"Рипер · синий экран 💻","eye":"Ледяной взгляд 🧿","red":"Алый взгляд 🔴"}
 GALLERY=BLOOM_URL.rstrip("/")+"/gallery.html"
-MENU = dict(tt="Скачать видео TikTok файлом",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
+MENU = dict(tt="Отправить видео TikTok в этот чат",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
             retro=".рипер — синий экран",save="Как сохранить вложение",
             send="Отправить открытку",commands="Список команд",status="Проверить подключение",
             help="Как подключить бота",start="Главное меню")
@@ -76,11 +76,14 @@ class Telegram:
         self.base = "https://api.telegram.org/bot" + token + "/"
 
     def __call__(self, method, **params):
-        if method=="sendDocument" and isinstance(params.get("document"),Path):
+        if method=="sendVideo" and isinstance(params.get("video"),Path):
             boundary=secrets.token_hex(20)
-            head=(f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{int(params["chat_id"])}\r\n'
-                  f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="TikTok.mp4"\r\nContent-Type: video/mp4\r\n\r\n')
-            body=b"".join([head.encode(),params["document"].read_bytes(),f"\r\n--{boundary}--\r\n".encode()])
+            path=params.pop("video")
+            head="".join(
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{json.dumps(value) if isinstance(value,bool) else value}\r\n'
+                for key,value in params.items())
+            head+=f'--{boundary}\r\nContent-Disposition: form-data; name="video"; filename="TikTok.mp4"\r\nContent-Type: video/mp4\r\n\r\n'
+            body=b"".join([head.encode(),path.read_bytes(),f"\r\n--{boundary}--\r\n".encode()])
             req=Request(self.base+method,body,{"Content-Type":"multipart/form-data; boundary="+boundary})
         else:
             req = Request(self.base + method, json.dumps(params).encode(), {"Content-Type":"application/json"})
@@ -266,7 +269,7 @@ class Bot:
         link=None if indirect else tiktok.parse_tt(msg.get("text",""))
         if link is not None:
             if self.refresh(bid)==owner:
-                return self.downloads.start(owner,link)
+                return self.downloads.start(owner,link,peer,bid)
             return
         key="" if indirect else parse(msg.get("text",""),self.username)
         if media_reply or key in CARDS:

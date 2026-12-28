@@ -6,7 +6,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-HELP = "Пришлите .тт и ссылку на публичное видео TikTok через пробел. Бот отправит сюда MP4 без перекодирования, до 50 МБ. В подключённом чате команду и ссылку видит собеседник."
+HELP = "Пришлите .тт и ссылку на публичное видео TikTok через пробел. Видео появится с плеером там, где вы написали команду, без перекодирования, до 50 МБ. В подключённом чате команду и ссылку видит собеседник."
 LIMIT=50_000_000
 LINK=re.compile(r"(?i)(?:https?://)?((?:(?:www\.|m\.)?tiktok\.com/(?:@[\w.-]+/video/\d+|t/[\w-]+|v/\d+\.html)|(?:vm|vt)\.tiktok\.com/[\w-]+)/?)(?:[?#]\S*)?")
 
@@ -39,7 +39,7 @@ class Downloads:
         self.busy=set()
         self.lock=threading.Lock()
 
-    def start(self,uid,url):
+    def start(self,uid,url,peer=None,bid=None):
         if not url:
             return self.api('sendMessage',chat_id=uid,text=HELP)
         with self.lock:
@@ -48,23 +48,30 @@ class Downloads:
                 self.busy.add(uid)
         if not available:
             return self.api('sendMessage',chat_id=uid,text='Загрузка уже идёт. Попробуйте немного позже.')
-        threading.Thread(target=self.worker,args=(uid,url),daemon=True).start()
+        threading.Thread(target=self.worker,args=(uid,url,peer,bid),daemon=True).start()
 
-    def worker(self,uid,url):
+    def worker(self,uid,url,peer=None,bid=None):
         mid=None
         error='Не удалось скачать ролик. Проверьте, что ссылка ведёт на публичное видео TikTok и есть версия до 50 МБ.'
         try:
-            mid=self.api('sendMessage',chat_id=uid,text='Скачиваю TikTok в лучшем доступном качестве…')['message_id']
+            if bid is None:
+                mid=self.api('sendMessage',chat_id=uid,text='Скачиваю TikTok в лучшем доступном качестве…')['message_id']
             with tempfile.TemporaryDirectory() as folder:
                 path=download(url,folder)
                 error='Telegram не принял файл. Попробуйте ещё раз позже.'
-                self.api('sendDocument',chat_id=uid,document=path)
+                target={'chat_id':uid} if bid is None else {'chat_id':peer,'business_connection_id':bid}
+                self.api('sendVideo',video=path,supports_streaming=True,**target)
             error=None
         except Exception as exc:
             print('TikTok:',type(exc).__name__,flush=True)
         finally:
             with self.lock:
                 self.busy.discard(uid)
+            if bid is not None and error:
+                try:
+                    self.api('sendMessage',chat_id=uid,text=error)
+                except Exception:
+                    pass
             if mid:
                 try:
                     if error:
