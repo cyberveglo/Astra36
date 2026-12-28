@@ -9,7 +9,7 @@
 if(!new URLSearchParams(location.search).has("view"))
 for(const part of [location.search,location.hash]){
   const key=new URLSearchParams(part.slice(1)).get("tgWebAppStartParam");
-  if(["secret","retro","eye","red","gallery","bouquet"].includes(key)){
+  if(["secret","retro","eye","red","gallery"].includes(key)){
     location.replace(key+".html"+location.search+location.hash);
     break;
   }

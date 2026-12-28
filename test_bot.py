@@ -193,7 +193,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.requests[-1][0],"sendMessage")
 
     def test_catalog(self):
-        self.assertEqual(set(CARDS),{"retro","secret","bloom","eye","red","bouquet"})
+        self.assertEqual(set(CARDS),{"retro","secret","bloom","eye","red"})
         for cmd in [".люблю тебя",".салют","/heart",".рандом"]:
             self.message(10,cmd)
         self.assertFalse(self.requests)
@@ -210,7 +210,7 @@ class Tests(unittest.TestCase):
             self.assertIn("web_app",rows[0][0])
 
     def test_chat_buttons(self):
-        for text,key in [(".букет чат","bouquet"),(".рипер чат","retro"),(".глаз","eye"),(".красный глаз чат","red")]:
+        for text,key in [(".рипер чат","retro"),(".глаз","eye"),(".красный глаз чат","red")]:
             self.message(10,text)
             method,opt=self.requests[-1]
             self.assertEqual(method,"editMessageText")
@@ -219,9 +219,7 @@ class Tests(unittest.TestCase):
     def test_telegram_direct_links(self):
         with patch.object(self.bot,"api",return_value={"has_main_web_app":True}):
             for key in CARDS:
-                self.assertEqual(self.bot.bloom_link(key),"https://t.me/Astra36bot?startapp="+("bouquet10" if key=="bouquet" else key))
-        self.message(10,".букет чат")
-        self.assertEqual(self.requests[-1][1]["reply_markup"]["inline_keyboard"][0][0]["url"],"https://t.me/Astra36bot?startapp=bouquet10")
+                self.assertEqual(self.bot.bloom_link(key),"https://t.me/Astra36bot?startapp="+key)
         self.message(10,".глаз чат")
         self.assertEqual(self.requests[-1][1]["reply_markup"]["inline_keyboard"][0][0]["url"],"https://t.me/Astra36bot?startapp=eye")
 

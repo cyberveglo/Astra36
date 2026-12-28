@@ -15,9 +15,9 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent
 
 BLOOM_URL = os.getenv("BLOOM_URL","https://cyberveglo.github.io/Astra36/")
-CARDS = {"bloom":"для тебя 🌸", "secret":"кое-что важное 🤍", "retro":"Рипер · синий экран 💻","eye":"Ледяной взгляд 🧿","red":"Алый взгляд 🔴","bouquet":"Лунный букет 💐"}
+CARDS = {"bloom":"для тебя 🌸", "secret":"кое-что важное 🤍", "retro":"Рипер · синий экран 💻","eye":"Ледяной взгляд 🧿","red":"Алый взгляд 🔴"}
 GALLERY=BLOOM_URL.rstrip("/")+"/gallery.html"
-MENU = dict(bouquet=".букет — лунный букет",tt="Скачать видео TikTok файлом",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
+MENU = dict(tt="Скачать видео TikTok файлом",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
             retro=".рипер — синий экран",save="Как сохранить вложение",
             send="Отправить открытку",commands="Список команд",status="Проверить подключение",
             help="Как подключить бота",start="Главное меню")
@@ -29,7 +29,6 @@ SAVE = """В подключённом чате ответьте на фото, �
 WELCOME = """Выберите открытку для просмотра или отправки.
 
 🧿 .глаз  ·  /eye
-💐 .букет  ·  /bouquet
 🔴 .красный глаз  ·  /red
 🌸 .блум  ·  .для тебя  ·  /bloom
 🤍 .сердечко  ·  .секрет  ·  /secret
@@ -48,7 +47,7 @@ ALIASES = {
     "для тебя":"bloom","для тебя 🌸":"bloom","блум":"bloom","цветок":"bloom","цветочек":"bloom",
     "кое-что важное":"secret","кое что важное":"secret","кое-что важное 🤍":"secret",
     "сердце":"secret","сердечко":"secret","секрет":"secret","секретное сообщение":"secret",
-    "букет":"bouquet","лунный букет":"bouquet","глаз":"eye","голубой глаз":"eye","синий глаз":"eye","красный глаз":"red","каталог":"gallery","рипер":"retro","reaper":"retro","синий экран":"retro","ошибка":"retro","винлок":"retro",
+    "глаз":"eye","голубой глаз":"eye","синий глаз":"eye","красный глаз":"red","каталог":"gallery","рипер":"retro","reaper":"retro","синий экран":"retro","ошибка":"retro","винлок":"retro",
     "сохрани":"save","сохранить":"save","сейв":"save","команды":"commands",
     "помощь":"help","отправить":"send","статус":"status","меню":"start","catalog":"start"
 }
@@ -190,15 +189,12 @@ class Bot:
                 self.app_checked = now()
             except APIError:
                 pass
-        target="bouquet10" if self.has_main_app and card=="bouquet" else card
-        query = ("startapp=" if self.has_main_app else "start=") + target
+        query = ("startapp=" if self.has_main_app else "start=") + card
         return f"https://t.me/{self.username}?{query}"
 
     def card(self,peer,bid=None,original=None,card="bloom"):
         title,emoji = CARDS[card].rsplit(" ",1)
         url = BLOOM_URL if card=="bloom" else BLOOM_URL.rstrip("/")+f"/{card}.html"
-        if card=="bouquet":
-            url+="?view=10"
         # Telegram only supports web_app buttons in direct user-to-bot chats.
         # A regular HTTPS button works on messages sent for a business account.
         if bid:
