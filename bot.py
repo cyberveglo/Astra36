@@ -71,6 +71,56 @@ class APIError(Exception):
         self.code, self.wait = code, wait
         super().__init__(f"{method} HTTP {code}")
 
+EMOJI = {
+    "⭐":"5435957248314579621","🌸":"5440354006335495210","💜":"5449468596952507859",
+    "💻":"5431376038628171216","🧿":"5426900601101374618","❤":"5449505950283078474",
+    "🔥":"5420315771991497307","🎬":"5375464961822695044","📥":"5433811242135331842",
+    "✅":"5427009714745517609","❌":"5465665476971471368","🚀":"5445284980978621387",
+    "💎":"5471952986970267163","✨":"5472164874886846699","⚡":"5431449001532594346",
+}
+ICONS={"🌌":"💜","🤍":"❤","🔴":"🔥"}
+ACTIONS={"ok":"🚀","cancel":"❌","help":"⚡","check":"✅","start":"✨","subscribe":"⭐"}
+
+def rich_text(text,premium):
+    if not premium:
+        return text
+    parts=[]
+    for chunk in re.split("(["+"".join(EMOJI)+"".join(ICONS)+"]️?)",text):
+        if not chunk:
+            continue
+        icon=ICONS.get(chunk[0],chunk[0])
+        if icon in EMOJI:
+            parts.append(dict(type="custom_emoji",custom_emoji_id=EMOJI[icon],
+                              alternative_text=icon+("️" if icon in "⭐❤⚡" else "")))
+        else:
+            parts.append(chunk)
+    return parts if len(parts)>1 else parts[0]
+
+def rich_button(item,premium):
+    data=item.get("callback_data","")
+    action=data.split(":")[0]
+    label=item["text"]
+    icon=ACTIONS.get(action,"")
+    if "web_app" in item or "url" in item:
+        icon="🎬" if "web_app" in item or label=="Открыть" else "🚀"
+    if action=="buy":
+        icon={"buy:7":"⚡","buy:30":"🔥","buy:90":"💎"}.get(data,"")
+    if icon and icon not in label:
+        label=icon+" "+label
+    style="danger" if action=="cancel" else "success" if action in ("ok","check") or data=="buy:30" else "primary"
+    return dict(item,text=rich_text(label,premium),style=style)
+
+def rich_payload(params,rows,premium):
+    payload=params.copy()
+    payload.pop("reply_markup")
+    text=payload.pop("text")
+    if payload.pop("parse_mode",None)=="HTML":
+        text=text.replace("<i>","").replace("</i>","")
+    blocks=[dict(type="paragraph",text=rich_text(line,premium)) for line in text.split("\n\n") if line]
+    for row in rows:
+        blocks.append(dict(type="buttons",align="center",buttons=[rich_button(b,premium) for b in row]))
+    return dict(payload,rich_message=dict(blocks=blocks))
+
 class Telegram:
     def __init__(self, token):
         if not re.fullmatch(r"[0-9]+:[\w-]{25,}",token):
@@ -78,6 +128,21 @@ class Telegram:
         self.base = "https://api.telegram.org/bot" + token + "/"
 
     def __call__(self, method, **params):
+        rows=(params.get("reply_markup") or {}).get("inline_keyboard")
+        if rows and method in ("sendMessage","editMessageText"):
+            target="sendRichMessage" if method=="sendMessage" else method
+            for premium in (True,False):
+                try:
+                    return self.request(target,**rich_payload(params,rows,premium))
+                except APIError as err:
+                    # Retry only explicit rejections, never ambiguous network failures.
+                    if err.code not in (400,404):
+                        raise
+                    if err.code==404:
+                        break
+        return self.request(method,**params)
+
+    def request(self,method,**params):
         if method=="sendVideo" and isinstance(params.get("video"),Path):
             boundary=secrets.token_hex(20)
             path=params.pop("video")
