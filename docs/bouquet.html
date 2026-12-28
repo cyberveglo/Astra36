@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Лунный букет</title>
+<style>
+html,body{margin:0;background:#000;overscroll-behavior:none;touch-action:none;overflow:hidden}
+video{width:100%;height:100dvh;display:block;object-fit:contain}
+#sound{position:fixed;right:12px;bottom:calc(12px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom)));background:#130c15dd;color:#ffe1ec;border:1px solid #92657a;border-radius:24px;padding:10px 14px}
+</style>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script><script defer src="fullscreen.js?v=3"></script>
+<body><video loop playsinline webkit-playsinline preload="auto" src="bouquet.mp4" aria-label="Лунный букет. Коснитесь для паузы или продолжения"></video>
+<button id="sound" hidden>♫ Со звуком</button>
+<script src="bouquet.js"></script></body></html>

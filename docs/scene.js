@@ -1,7 +1,7 @@
 // Keep the original Telegram document and bridge alive for startapp launches.
 (async()=>{
   const key=document.documentElement.dataset.scene;
-  const page={bloom:'index',secret:'secret',retro:'retro',eye:'eye',red:'red'}[key];
+  const page={bouquet:'bouquet',bloom:'index',secret:'secret',retro:'retro',eye:'eye',red:'red'}[key];
   function retry(){
     const button=document.createElement('button');
     button.textContent='Повторить загрузку';
