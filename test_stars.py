@@ -46,3 +46,15 @@ class Stars(unittest.TestCase):
         self.bot.business(self.msg|{"date":now(),"business_connection_id":"x","chat":{"id":2,"type":"private"},"text":".глаз чат"})
         self.bot.card.assert_not_called()
         self.assertEqual(self.api.call_args.kwargs["chat_id"],1)
+
+    def test_owner(self):
+        self.bot.owner_id=1
+        self.assertTrue(self.bot.active(1))
+        self.assertFalse(self.bot.active(2))
+        self.assertTrue(self.bot.gate(1,"start"))
+        self.api.assert_not_called()
+        for action in ("subscribe","buy:7"):
+            self.bot.private(1,action)
+            self.assertIn("Безлимит",self.api.call_args.kwargs["text"])
+        self.bot.handle({"pre_checkout_query":dict(self.p,id="x",**{"from":{"id":1}})})
+        self.assertFalse(self.api.call_args.kwargs["ok"])

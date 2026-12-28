@@ -198,7 +198,8 @@ def now():
     return int(time.time())
 
 class Bot:
-    def __init__(self,api,username,dbfile):
+    def __init__(self,api,username,dbfile,owner_id=None):
+        self.owner_id=owner_id
         self.downloads=tiktok.Downloads(api)
         self.has_main_app = False
         self.app_checked = 0
@@ -413,7 +414,7 @@ class Bot:
         return end
 
     def active(self,uid):
-        return self.until(uid)>now()
+        return uid==self.owner_id or self.until(uid)>now()
 
     def plans(self,uid):
         end=self.until(uid)
@@ -448,6 +449,8 @@ class Bot:
         key = parts[1] if len(parts)>1 else ""
         if cmd=="paysupport":
             return self.say(uid,"Проверьте срок через /subscribe. По вопросам оплаты и возврата обратитесь к администраторам @VegasRateChat в личные сообщения. Не публикуйте чек в чате.")
+        if uid==self.owner_id and cmd in ("subscribe","buy"):
+            return self.say(uid,"💎 Владелец · Безлимитный доступ навсегда. Оплата не требуется.",keys([[button("Главное меню","start")]]))
         if cmd=="buy" and key in map(str,PLANS):
             title=f"Astra · {key} дней"
             return self.api("sendInvoice",chat_id=uid,title=title,description="Доступ к командам бота. Без автосписаний. Продление добавляет дни к текущему сроку.",
@@ -505,7 +508,7 @@ class Bot:
         old=self.sql("SELECT mid FROM waiting WHERE uid=?",(uid,)).fetchone()
         missing=[]
         unavailable=[]
-        for name in ("VegasRateChat","VegasRateChannel"):
+        for name in (() if uid==self.owner_id else ("VegasRateChat","VegasRateChannel")):
             try:
                 member=self.api("getChatMember",chat_id="@"+name,user_id=uid)
             except APIError as err:
@@ -567,7 +570,11 @@ class Bot:
     def handle(self,update):
         if "pre_checkout_query" in update:
             q=update["pre_checkout_query"]
-            ok=bool(self.valid(q["from"]["id"],q))
+            uid=q["from"]["id"]
+            if uid==self.owner_id:
+                return self.api("answerPreCheckoutQuery",pre_checkout_query_id=q["id"],ok=False,
+                                error_message="У вас уже есть безлимитный доступ.")
+            ok=bool(self.valid(uid,q))
             return self.api("answerPreCheckoutQuery",pre_checkout_query_id=q["id"],ok=ok,
                 **({} if ok else {"error_message":"Выберите тариф заново через /subscribe."}))
         msg=update.get("message",{})
@@ -689,7 +696,9 @@ def main():
     me = api("getMe")
     data = Path(os.getenv("BOT_DATA",ROOT/"data"))
     data.mkdir(exist_ok=True,parents=True)
-    bot = Bot(api,me["username"],data/f"{me['id']}.sqlite")
+    owner_file=data/"owner_id"
+    owner_id=int(owner_file.read_text().strip()) if owner_file.exists() else None
+    bot = Bot(api,me["username"],data/f"{me['id']}.sqlite",owner_id=owner_id)
     bot.has_main_app = bool(me.get("has_main_web_app"))
     bot.app_checked = now()
     print("Запущен @"+me["username"],"business:",me.get("can_connect_to_business"),flush=True)
