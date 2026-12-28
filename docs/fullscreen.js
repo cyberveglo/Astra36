@@ -4,6 +4,16 @@
     const app=window.Telegram?.WebApp;
     if(!app || initialized)return;
     initialized=true;
+    // Telegram controls the sheet gesture separately from page scrolling.
+    if(app.disableVerticalSwipes && app.isVersionAtLeast?.('7.7')){
+      const lock=()=>app.disableVerticalSwipes();
+      lock();
+      window.addEventListener('pageshow',lock);
+      document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden) lock();
+      });
+      if(app.isVersionAtLeast('8.0')) app.onEvent('activated',lock);
+    }
     app.ready();
     app.expand();
     if(!app.requestFullscreen || !app.isVersionAtLeast?.('8.0'))return;
