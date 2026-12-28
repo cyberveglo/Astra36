@@ -1,3 +1,4 @@
+import tiktok
 """Астра. Python 3.10+, только стандартная библиотека."""
 import argparse
 from http.client import HTTPException
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 BLOOM_URL = os.getenv("BLOOM_URL","https://cyberveglo.github.io/Astra36/")
 CARDS = {"bloom":"для тебя 🌸", "secret":"кое-что важное 🤍", "retro":"Рипер · синий экран 💻","eye":"Ледяной взгляд 🧿","red":"Алый взгляд 🔴"}
 GALLERY=BLOOM_URL.rstrip("/")+"/gallery.html"
-MENU = dict(gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
+MENU = dict(tt="Скачать видео TikTok файлом",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
             retro=".рипер — синий экран",save="Как сохранить вложение",
             send="Отправить открытку",commands="Список команд",status="Проверить подключение",
             help="Как подключить бота",start="Главное меню")
@@ -33,6 +34,7 @@ WELCOME = """Выберите открытку для просмотра или 
 🤍 .сердечко  ·  .секрет  ·  /secret
 💻 .рипер  ·  .синий экран  ·  /retro
 
+🎬 .тт ссылка  ·  /tt
 📥 Любой ответ на вложение  ·  /save
 /status — подключение
 /help — инструкция"""
@@ -74,7 +76,14 @@ class Telegram:
         self.base = "https://api.telegram.org/bot" + token + "/"
 
     def __call__(self, method, **params):
-        req = Request(self.base + method, json.dumps(params).encode(), {"Content-Type":"application/json"})
+        if method=="sendDocument" and isinstance(params.get("document"),Path):
+            boundary=secrets.token_hex(20)
+            head=(f'--{boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{int(params["chat_id"])}\r\n'
+                  f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="TikTok.mp4"\r\nContent-Type: video/mp4\r\n\r\n')
+            body=b"".join([head.encode(),params["document"].read_bytes(),f"\r\n--{boundary}--\r\n".encode()])
+            req=Request(self.base+method,body,{"Content-Type":"multipart/form-data; boundary="+boundary})
+        else:
+            req = Request(self.base + method, json.dumps(params).encode(), {"Content-Type":"application/json"})
         try:
             with urlopen(req, timeout=65) as res:
                 out = json.load(res)
@@ -120,6 +129,7 @@ def now():
 
 class Bot:
     def __init__(self,api,username,dbfile):
+        self.downloads=tiktok.Downloads(api)
         self.has_main_app = False
         self.app_checked = 0
         self.api,self.username = api,username
@@ -253,6 +263,11 @@ class Bot:
         src=msg.get("reply_to_message") or {}
         media_reply=any(field in src for field in MEDIA)
         indirect=msg.get("forward_origin") or msg.get("via_bot")
+        link=None if indirect else tiktok.parse_tt(msg.get("text",""))
+        if link is not None:
+            if self.refresh(bid)==owner:
+                return self.downloads.start(owner,link)
+            return
         key="" if indirect else parse(msg.get("text",""),self.username)
         if media_reply or key in CARDS:
             if self.refresh(bid)!=owner:
@@ -319,6 +334,8 @@ class Bot:
         parts = action.split(":")
         cmd = parts[0]
         key = parts[1] if len(parts)>1 else ""
+        if cmd=="tt":
+            return self.say(uid,tiktok.HELP)
         if cmd=="gallery":
             return self.say(uid,"Каталог анимаций",keys([[{"text":"Открыть","web_app":{"url":GALLERY}}]]))
         if cmd in CARDS:
@@ -466,6 +483,11 @@ class Bot:
             return
         if now()-m.get("date",0)<600:
             text = m.get("text","").strip()
+            link=tiktok.parse_tt(text)
+            if link is not None:
+                if self.gate(uid,"tt"):
+                    return self.downloads.start(uid,link)
+                return
             action=text[7:] if text.startswith("/start ") and text[7:] in CARDS else parse(text,self.username)
             if self.gate(uid,action):
                 return self.private(uid,action)
