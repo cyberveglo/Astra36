@@ -6,8 +6,8 @@
 <template id="flowers"><style>
 html,body{margin:0;background:#000;overscroll-behavior:none;touch-action:none;overflow:hidden}
 body{height:100vh;height:100dvh;width:100%;display:block}
-#stage{height:62%;width:100%;position:relative}
-#stage canvas,#reserve{display:block;position:absolute;inset:0;width:100%;height:100%}
+#stage{background:#000 url(bouquet.jpg) center/contain no-repeat;height:62%;width:100%;position:relative}
+#reserve{background:black}#stage canvas,#reserve{display:block;position:absolute;inset:0;width:100%;height:100%}
 #stage:not(.painted) canvas,.painted #reserve{visibility:hidden}
 #reserve use{animation:unfold 1.5s ease-out both;transform-origin:0 0}
 @keyframes unfold{from{transform:scale(.08)}to{transform:scale(1.18)}}
@@ -26,8 +26,9 @@ body{height:100vh;height:100dvh;width:100%;display:block}
 <button id="sound" hidden>♫ Со звуком</button>
 </template><body><small>VEGAS RATE</small><h1>Анимации</h1><p>Нажми для просмотра. Чтобы отправить в личке, напиши команду под названием.</p>
 <script>
-const launch=new URLSearchParams(location.search).get("tgWebAppStartParam")||new URLSearchParams(location.hash.slice(1)).get("tgWebAppStartParam");
-const param=['bouquet8','bouquet9'].includes(launch)?'bouquet':launch;
+const fragment=new URLSearchParams(location.hash.slice(1));
+const launch=new URLSearchParams(location.search).get("tgWebAppStartParam")||fragment.get("tgWebAppStartParam")||new URLSearchParams(fragment.get("tgWebAppData")||"").get("start_param")||window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+const param=['bouquet8','bouquet9','bouquet10'].includes(launch)?'bouquet':launch;
 if(["bouquet","eye","red","retro","secret","bloom"].includes(param)){
   document.documentElement.dataset.scene=param;
   const template=document.getElementById('flowers');
@@ -38,10 +39,10 @@ if(["bouquet","eye","red","retro","secret","bloom"].includes(param)){
     document.getElementById('catalogStyle').remove();
     document.body.replaceChildren(template.content.cloneNode(true));
     document.title='Лунный букет';
-    loader.src='bouquet.js?v=9';
-  }else loader.src='scene.js?v=8';
+    loader.src='bouquet.js?v=10';
+  }else loader.src='scene.js?v=10';
   document.head.append(loader);
 }else for(const [key,title,cmd] of [['bouquet','Лунный букет','букет'],['eye','Ледяной взгляд','глаз'],['red','Алый взгляд','красный глаз'],['retro','Рипер','рипер'],['bloom','Цветок','блум'],['secret','Признание','сердечко']]){
-document.body.insertAdjacentHTML('beforeend','<a href="'+(key==='bloom'?'index':key)+'.html?view=9'+location.hash+'"><img alt="" src="'+key+'.jpg"><span>'+title+'<code>.'+cmd+'</code></span></a>')
+document.body.insertAdjacentHTML('beforeend','<a href="'+(key==='bloom'?'index':key)+'.html?view=10'+location.hash+'"><img alt="" src="'+key+'.jpg"><span>'+title+'<code>.'+cmd+'</code></span></a>')
 }
 </script></body></html>

@@ -190,12 +190,15 @@ class Bot:
                 self.app_checked = now()
             except APIError:
                 pass
-        query = ("startapp=" if self.has_main_app else "start=") + card
+        target="bouquet10" if self.has_main_app and card=="bouquet" else card
+        query = ("startapp=" if self.has_main_app else "start=") + target
         return f"https://t.me/{self.username}?{query}"
 
     def card(self,peer,bid=None,original=None,card="bloom"):
         title,emoji = CARDS[card].rsplit(" ",1)
         url = BLOOM_URL if card=="bloom" else BLOOM_URL.rstrip("/")+f"/{card}.html"
+        if card=="bouquet":
+            url+="?view=10"
         # Telegram only supports web_app buttons in direct user-to-bot chats.
         # A regular HTTPS button works on messages sent for a business account.
         if bid:

@@ -219,7 +219,9 @@ class Tests(unittest.TestCase):
     def test_telegram_direct_links(self):
         with patch.object(self.bot,"api",return_value={"has_main_web_app":True}):
             for key in CARDS:
-                self.assertEqual(self.bot.bloom_link(key),"https://t.me/Astra36bot?startapp="+key)
+                self.assertEqual(self.bot.bloom_link(key),"https://t.me/Astra36bot?startapp="+("bouquet10" if key=="bouquet" else key))
+        self.message(10,".букет чат")
+        self.assertEqual(self.requests[-1][1]["reply_markup"]["inline_keyboard"][0][0]["url"],"https://t.me/Astra36bot?startapp=bouquet10")
         self.message(10,".глаз чат")
         self.assertEqual(self.requests[-1][1]["reply_markup"]["inline_keyboard"][0][0]["url"],"https://t.me/Astra36bot?startapp=eye")
 

@@ -144,6 +144,7 @@ const reader=sample.getContext('2d',{willReadFrequently:true});
 const alphabet='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function lettering(time){
  reader.drawImage(buffer,0,0,sample.width,sample.height);
+ let visible=0;
  const pixels=reader.getImageData(0,0,sample.width,sample.height).data;
  display.fillStyle='#000';display.fillRect(0,0,sky.width,sky.height);
  display.font='bold 18px monospace';display.textAlign='center';display.textBaseline='middle';
@@ -165,9 +166,11 @@ function lettering(time){
    display.fillStyle='rgb('+channel(r,0)+','+channel(g,1)+','+channel(b,2)+')';
    const n=Math.floor(abs(sin(23*x+19*y+x*y)*23471));
    const index=(n+Math.floor(time*.62+n%17/17))%alphabet.length;
+   visible++;
    display.fillText(alphabet[index],(x+.5)*15,(y+.5)*18.75);
   }
  }
+ return visible;
 }
 const source=document.querySelector('#source');
 const lines=[blossom,wrap,bow,paint,lettering].map(fn=>fn.toString()).join('\n').split('\n');
@@ -188,7 +191,10 @@ function frame(now){
  if(now-last>=40){
   const t=Math.max(0,now-start)/1000;
   try{
-   paint(t+.55);lettering(t);
+   paint(t+.9);
+   if(lettering(t)<35 || display.isContextLost?.()){
+     fallback();return;
+   }
    if(!c.isContextLost?.())stage.classList.add('painted');
    scrollCode(t);
    last=now;
