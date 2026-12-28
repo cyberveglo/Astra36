@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
 <title>Рипер</title>
-<style>html,body{overscroll-behavior-y:none}
+<style>html,body{overscroll-behavior-y:none;touch-action:none}
 *{box-sizing:border-box}
 body{margin:0;background:black;color:white;font:bold min(1.36vw,2.45vh) / 1.08 'Courier New',monospace;overflow:hidden}
 [hidden]{display:none!important}
@@ -32,7 +32,7 @@ button{color:white;background:#111a;border:1px solid #aaa;font:14px monospace;pa
 @media(prefers-reduced-motion:reduce){.flash{background:#ae0000;color:white}}
 </style>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
-<script defer src="fullscreen.js?v=2"></script>
+<script defer src="fullscreen.js?v=3"></script>
 <video id="clip" preload="auto" playsinline webkit-playsinline disablepictureinpicture src="reaper.mp4"></video>
 <div id="terminal" hidden>
 <main>

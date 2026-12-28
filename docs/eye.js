@@ -1,4 +1,4 @@
-const red=location.pathname.includes('red'), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),sound=document.querySelector('audio'),toggle=document.querySelector('button');
+const red=document.documentElement.dataset.scene==='red'||location.pathname.includes('red'), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),sound=document.querySelector('audio'),toggle=document.querySelector('button');
 sound.src=red?'eye2.m4a':'eye1.m4a';
 const {sin,cos,abs,sqrt,hypot,atan2,pow}=Math;
 const atlas=document.createElement('canvas'),a=atlas.getContext('2d');

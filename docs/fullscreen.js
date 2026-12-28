@@ -1,4 +1,10 @@
 (()=>{
+  const scene=document.documentElement.dataset.scene;
+  if(scene || !location.pathname.endsWith('/gallery.html')){
+    document.addEventListener('touchmove',event=>{
+      if(event.cancelable && event.touches.length===1)event.preventDefault();
+    },{passive:false,capture:true});
+  }
   let initialized=false;
   function open(){
     const app=window.Telegram?.WebApp;
@@ -8,6 +14,9 @@
     if(app.disableVerticalSwipes && app.isVersionAtLeast?.('7.7')){
       const lock=()=>app.disableVerticalSwipes();
       lock();
+      app.onEvent('viewportChanged',event=>{if(event.isStateStable)lock()});
+      if(app.isVersionAtLeast('8.0'))app.onEvent('fullscreenChanged',lock);
+      setTimeout(lock,500);
       window.addEventListener('pageshow',lock);
       document.addEventListener('visibilitychange',()=>{
         if(!document.hidden) lock();
