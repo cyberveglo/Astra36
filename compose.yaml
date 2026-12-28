@@ -1,0 +1,12 @@
+services:
+  astra:
+    build: .
+    restart: unless-stopped
+    environment:
+      BOT_TOKEN: "${BOT_TOKEN:?Добавьте BOT_TOKEN в .env}"
+      BLOOM_URL: "${BLOOM_URL:-https://cyberveglo.github.io/Astra36/}"
+    volumes:
+      - botdata:/data
+    command: ["--configure"]
+volumes:
+  botdata:

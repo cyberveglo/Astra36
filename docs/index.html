@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<script>
+if(!new URLSearchParams(location.search).has("view"))
+for(const part of [location.search,location.hash]){
+  const key=new URLSearchParams(part.slice(1)).get("tgWebAppStartParam");
+  if(["secret","retro","eye","red","gallery"].includes(key)){
+    location.replace(key+".html"+location.search+location.hash);
+    break;
+  }
+}
+</script>
+<title>для тебя 🌸</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#abb1bd;overflow:hidden;font-family:monospace;user-select:none;-webkit-user-select:none}
+main{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;--unit:min(1vw,.64vh);--unit:min(1vw,.64dvh)}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;outline-offset:-4px;cursor:pointer}
+aside{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:calc(var(--unit)*95);height:calc(34.2 * var(--unit) + env(safe-area-inset-bottom));overflow:hidden;background:#0d1013;border:1px solid #1a1c22;border-bottom:none;border-radius:calc(3.7 * var(--unit)) calc(3.7 * var(--unit)) 0 0;transition:transform .36s ease,opacity .3s ease;font:calc(2.58 * var(--unit))/1.72 Menlo,Consolas,monospace}
+header{height:calc(10.6 * var(--unit));display:flex;align-items:center;gap:calc(1.5 * var(--unit));padding:0 0 0 calc(2.6 * var(--unit));border-bottom:1px solid #14171c;color:#73788b;font-size:calc(2.85 * var(--unit));background:#0d1013;position:relative;z-index:1}
+i{background:#df4551;width:calc(2.35 * var(--unit));height:calc(2.35 * var(--unit));border-radius:50%}
+i+i{background:#e5a830}i+i+i{background:#32be4a;margin-right:calc(1.55 * var(--unit))}
+button{display:grid;place-items:center;background:none;border:none;color:#6c7281;cursor:pointer;padding:0;font:inherit;touch-action:manipulation}
+#close{margin-left:auto;width:max(44px,calc(11 * var(--unit)));height:100%;font:calc(4.1 * var(--unit)) Arial}
+#show{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(50% - 46 * var(--unit));height:44px;width:44px;visibility:hidden;border-radius:50%;background:#0d1013}
+.min aside{transform:translate(-50%,110%);opacity:0;pointer-events:none}.min #show{visibility:visible}
+.line{white-space:pre;height:calc(4.45 * var(--unit));color:#a8aab6}
+.line b{color:#313542;display:inline-block;width:calc(5.2 * var(--unit));text-align:right;margin-right:calc(2.6 * var(--unit));font-weight:400}
+.line.on{background:#14161d;color:#d1d4dd}.on b{color:#888da0}
+.k{color:#d56597}.f{color:#81bbdf}.n{color:#e5a973}.s{color:#9bca95}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<script defer src="fullscreen.js"></script>
+</head>
+<body>
+<main>
+<canvas aria-label="Цветок из слов «для тебя». Нажмите, чтобы повторить" tabindex="0" role="button"></canvas>
+<aside>
+<header><i></i><i></i><i></i>bloom.py — main()<button id="close" aria-label="Скрыть код">×</button></header>
+<div id="code" aria-hidden="true"></div>
+</aside>
+<button id="show" aria-label="Показать код">&lt;/&gt;</button>
+</main>
+<audio id="song" loop preload="auto" src="petals.m4a"></audio>
+<button id="music" style="position:fixed;right:12px;top:calc(12px + var(--tg-safe-area-inset-top,env(safe-area-inset-top)) + var(--tg-content-safe-area-inset-top,0px));color:#ffd3eb;background:#1b111bcc;border:1px solid #805068;border-radius:20px;font:13px monospace;padding:10px 14px;cursor:pointer;width:auto;height:auto">♫ Со звуком</button>
+<script src="bloom.js"></script>
+</body>
+</html>
