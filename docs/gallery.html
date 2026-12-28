@@ -6,14 +6,14 @@
 <body><small>VEGAS RATE</small><h1>Анимации</h1><p>Нажми для просмотра. Чтобы отправить в личке, напиши команду под названием.</p>
 <script>
 const param=new URLSearchParams(location.search).get("tgWebAppStartParam")||new URLSearchParams(location.hash.slice(1)).get("tgWebAppStartParam");
-if(["eye","red","retro","secret","bloom"].includes(param)){
+if(["abyss","eye","red","retro","secret","bloom"].includes(param)){
   document.documentElement.dataset.scene=param;
   document.body.replaceChildren();
   document.body.textContent='Загрузка…';
   const loader=document.createElement('script');
-  loader.src='scene.js';
+  loader.src='scene.js?v=11';
   document.head.append(loader);
-}else for(const [key,title,cmd] of [['eye','Ледяной взгляд','глаз'],['red','Алый взгляд','красный глаз'],['retro','Рипер','рипер'],['bloom','Цветок','блум'],['secret','Признание','сердечко']]){
+}else for(const [key,title,cmd] of [['abyss','Бездна','бездна'],['eye','Ледяной взгляд','глаз'],['red','Алый взгляд','красный глаз'],['retro','Рипер','рипер'],['bloom','Цветок','блум'],['secret','Признание','сердечко']]){
 document.body.insertAdjacentHTML('beforeend','<a href="'+(key==='bloom'?'index':key)+'.html?view=1'+location.hash+'"><img alt="" src="'+key+'.jpg"><span>'+title+'<code>.'+cmd+'</code></span></a>')
 }
 </script></body></html>

@@ -193,7 +193,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.requests[-1][0],"sendMessage")
 
     def test_catalog(self):
-        self.assertEqual(set(CARDS),{"retro","secret","bloom","eye","red"})
+        self.assertEqual(set(CARDS),{"retro","secret","bloom","eye","red","abyss"})
         for cmd in [".люблю тебя",".салют","/heart",".рандом"]:
             self.message(10,cmd)
         self.assertFalse(self.requests)
@@ -210,7 +210,7 @@ class Tests(unittest.TestCase):
             self.assertIn("web_app",rows[0][0])
 
     def test_chat_buttons(self):
-        for text,key in [(".рипер чат","retro"),(".глаз","eye"),(".красный глаз чат","red")]:
+        for text,key in [(".бездна чат","abyss"),(".рипер чат","retro"),(".глаз","eye"),(".красный глаз чат","red")]:
             self.message(10,text)
             method,opt=self.requests[-1]
             self.assertEqual(method,"editMessageText")

@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Бездна</title>
+<style>
+html,body{margin:0;background:#000;overflow:hidden;touch-action:none;overscroll-behavior:none}
+#abyss{display:block;width:100vw;height:100vh;height:100dvh;object-fit:contain}
+#mute{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));border:1px solid #847499;color:#f4edff;background:#10092099;border-radius:22px;padding:10px 16px;font:13px monospace}
+</style>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script><script defer src="fullscreen.js?v=3"></script>
+<body><canvas id="abyss" width="720" height="1280" aria-label="Глаз из символов и ночной город. Нажмите для повтора"></canvas>
+<audio id="beat" src="abyss.m4a" preload="auto" loop></audio><button id="mute">♫ Со звуком</button>
+<script src="abyss.js"></script></body></html>
