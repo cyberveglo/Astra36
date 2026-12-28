@@ -11,7 +11,7 @@ if(["bouquet","eye","red","retro","secret","bloom"].includes(param)){
   document.body.replaceChildren();
   document.body.textContent='Загрузка…';
   const loader=document.createElement('script');
-  loader.src='scene.js?v=6';
+  loader.src='scene.js?v=7';
   document.head.append(loader);
 }else for(const [key,title,cmd] of [['bouquet','Лунный букет','букет'],['eye','Ледяной взгляд','глаз'],['red','Алый взгляд','красный глаз'],['retro','Рипер','рипер'],['bloom','Цветок','блум'],['secret','Признание','сердечко']]){
 document.body.insertAdjacentHTML('beforeend','<a href="'+(key==='bloom'?'index':key)+'.html?view=1'+location.hash+'"><img alt="" src="'+key+'.jpg"><span>'+title+'<code>.'+cmd+'</code></span></a>')

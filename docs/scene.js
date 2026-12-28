@@ -9,12 +9,12 @@
     document.body.replaceChildren(button);
   }
   try{
-    const response=await fetch(page+'.html?view=3');
+    const response=await fetch(page+'.html?view=6');
     if(!response.ok)throw Error('Page unavailable');
     const doc=new DOMParser().parseFromString(await response.text(),'text/html');
     const style=doc.querySelector('style');
     const script=document.createElement('script');
-    script.src=(key==='red'?'eye':key)+'.js?view=5';
+    script.src=(key==='red'?'eye':key)+'.js?view=6';
     script.onerror=retry;
     doc.querySelectorAll('script').forEach(node=>node.remove());
     document.title=doc.title;
