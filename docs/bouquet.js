@@ -3,8 +3,9 @@ const stage=document.getElementById('stage');
 if(!stage)return;
 const fallback=()=>{stage.classList.remove('painted');};
 try{
-const sky=document.querySelector('#sky'),c=sky.getContext('2d'),song=document.querySelector('#song'),sound=document.querySelector('#sound');
+const sky=document.querySelector('#sky'),buffer=document.createElement('canvas'),c=buffer.getContext('2d'),song=document.querySelector('#song'),sound=document.querySelector('#sound');
 const {sin,cos,PI,pow,abs}=Math;
+buffer.width=900;buffer.height=975;
 let seed=718;
 function rand(){return (seed=seed*16807%2147483647)/2147483647}
 function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
@@ -134,8 +135,42 @@ function paint(t){
  }
  c.globalAlpha=1;
 }
+// Sample the procedural drawing in character cells. Only glyphs reach the screen.
+const display=sky.getContext('2d');
+const sample=document.createElement('canvas');
+const cols=60,rows=52;
+sample.width=cols*3;sample.height=rows*3;
+const reader=sample.getContext('2d',{willReadFrequently:true});
+const alphabet='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function lettering(time){
+ reader.drawImage(buffer,0,0,sample.width,sample.height);
+ const pixels=reader.getImageData(0,0,sample.width,sample.height).data;
+ display.fillStyle='#000';display.fillRect(0,0,sky.width,sky.height);
+ display.font='bold 18px monospace';display.textAlign='center';display.textBaseline='middle';
+ for(let y=0;y<rows;y++){
+  for(let x=0;x<cols;x++){
+   let r=0,g=0,b=0,peak=0,strong=0;
+   for(let i=0;i<9;i++){
+    const p=((y*3+Math.floor(i/3))*sample.width+x*3+i%3)*4;
+    r+=pixels[p];g+=pixels[p+1];b+=pixels[p+2];
+    const brightness=pixels[p]+pixels[p+1]+pixels[p+2];
+    if(brightness>peak){peak=brightness;strong=p}
+   }
+   if(peak<40)continue;
+   const light=(r+g+b)/27;
+   const gain=light<32?1.6:1.12;
+   const pink=r>b*1.05&&r>g*1.12;
+   const tint=pink?[1.1,.74,.91]:[1,1,1];
+   const channel=(v,k)=>Math.min(255,Math.round((v/9*.72+pixels[strong+k]*.28)*gain*tint[k]));
+   display.fillStyle='rgb('+channel(r,0)+','+channel(g,1)+','+channel(b,2)+')';
+   const n=Math.floor(abs(sin(23*x+19*y+x*y)*23471));
+   const index=(n+Math.floor(time*.62+n%17/17))%alphabet.length;
+   display.fillText(alphabet[index],(x+.5)*15,(y+.5)*18.75);
+  }
+ }
+}
 const source=document.querySelector('#source');
-const lines=[blossom,wrap,bow,paint].map(fn=>fn.toString()).join('\n').split('\n');
+const lines=[blossom,wrap,bow,paint,lettering].map(fn=>fn.toString()).join('\n').split('\n');
 let prev=-1;
 function scrollCode(t){
  const row=Math.floor(t*5);if(row===prev)return;prev=row;
@@ -150,10 +185,10 @@ let start=performance.now(),last=-99;
 sky.addEventListener('contextlost',fallback);
 sky.addEventListener('contextrestored',()=>location.reload());
 function frame(now){
- if(now-last>=32){
+ if(now-last>=40){
   const t=Math.max(0,now-start)/1000;
   try{
-   paint(t+.47);
+   paint(t+.55);lettering(t);
    if(!c.isContextLost?.())stage.classList.add('painted');
    scrollCode(t);
    last=now;
