@@ -13,6 +13,7 @@ class Tests(TestCase):
             self.assertEqual(tiktok.parse_tt('.тт '+link),'')
     def test_routes(self):
         b=Bot(Mock(),'Astra36bot',':memory:')
+        b.active=lambda uid:True
         self.addCleanup(b.db.close)
         b.downloads.start=Mock()
         b.refresh=Mock(return_value=10)

@@ -11,6 +11,7 @@ class Tests(unittest.TestCase):
         self.requests = []
         self.link = dict(id="A",user=dict(id=10),rights=dict(can_reply=True),is_enabled=True)
         self.bot = Bot(self.telegram,"Astra36bot",":memory:")
+        self.bot.active=lambda uid:True
         self.fail_once=False
         self.bot.handle({"business_connection":self.link})
         self.addCleanup(self.bot.db.close)

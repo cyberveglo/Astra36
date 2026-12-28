@@ -17,12 +17,13 @@ ROOT = Path(__file__).resolve().parent
 BLOOM_URL = os.getenv("BLOOM_URL","https://cyberveglo.github.io/Astra36/")
 CARDS = {"bloom":"для тебя 🌸", "secret":"кое-что важное 🤍", "retro":"Рипер · синий экран 💻","eye":"Ледяной взгляд 🧿","red":"Алый взгляд 🔴","abyss":"Бездна 🌌"}
 GALLERY=BLOOM_URL.rstrip("/")+"/gallery.html"
-MENU = dict(abyss=".бездна — глаз и город",tt="Отправить видео TikTok в этот чат",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
+PLANS={7:79,30:149,90:239}
+MENU = dict(subscribe="⭐ Подписка и срок доступа",paysupport="Помощь с оплатой",abyss=".бездна — глаз и город",tt="Отправить видео TikTok в этот чат",gallery="Каталог анимаций",eye=".глаз — ледяной взгляд",red=".красный глаз — алый взгляд",bloom=".блум — цветок из букв",secret=".сердечко — сердце из признаний",
             retro=".рипер — синий экран",save="Как сохранить вложение",
             send="Отправить открытку",commands="Список команд",status="Проверить подключение",
             help="Как подключить бота",start="Главное меню")
 COMMANDS = [dict(command=k,description=v) for k,v in MENU.items()]
-UPDATES = ["message","business_connection","business_message","callback_query","chat_member","my_chat_member"]
+UPDATES = ["pre_checkout_query","message","business_connection","business_message","callback_query","chat_member","my_chat_member"]
 SAVE = """В подключённом чате ответьте на фото, видео, кружок или голосовое любым сообщением до удаления. Используйте функцию «Ответить». Копия придёт сюда. Сначала запустите бота и получите согласие отправителя.
 
 Скрытые, защищённые и уже удалённые файлы недоступны."""
@@ -50,7 +51,7 @@ ALIASES = {
     "сердце":"secret","сердечко":"secret","секрет":"secret","секретное сообщение":"secret",
     "бездна":"abyss","фиолетовый глаз":"abyss","глаз":"eye","голубой глаз":"eye","синий глаз":"eye","красный глаз":"red","каталог":"gallery","рипер":"retro","reaper":"retro","синий экран":"retro","ошибка":"retro","винлок":"retro",
     "сохрани":"save","сохранить":"save","сейв":"save","команды":"commands",
-    "помощь":"help","отправить":"send","статус":"status","меню":"start","catalog":"start"
+    "подписка":"subscribe","помощь":"help","отправить":"send","статус":"status","меню":"start","catalog":"start"
 }
 MEDIA={"photo":"sendPhoto","video":"sendVideo","video_note":"sendVideoNote","voice":"sendVoice"}
 
@@ -122,7 +123,7 @@ def keys(rows):
     return {"inline_keyboard":rows}
 
 def home():
-    return keys([[{"text":"Все анимации","web_app":{"url":GALLERY}}]]+[[button(label,key)] for key,label in CARDS.items()]+
+    return keys([[button("⭐ Подписка","subscribe")],[{"text":"Все анимации","web_app":{"url":GALLERY}}]]+[[button(label,key)] for key,label in CARDS.items()]+
                 [[button("📥 Как сохранить","save"),button("Подключение","help")]])
 
 def can_reply(c):
@@ -141,6 +142,8 @@ class Bot:
         self.sql = self.db.execute
         self.db.executescript("""
             PRAGMA secure_delete=ON;
+            CREATE TABLE IF NOT EXISTS stars(charge TEXT PRIMARY KEY,uid INTEGER,ts INTEGER,days INTEGER,refunded INTEGER);
+            CREATE INDEX IF NOT EXISTS stars_user ON stars(uid,ts);
             CREATE TABLE IF NOT EXISTS links (bid TEXT PRIMARY KEY, owner INTEGER, enabled INTEGER);
             CREATE TABLE IF NOT EXISTS chats (id INTEGER PRIMARY KEY AUTOINCREMENT,
                 bid TEXT, peer INTEGER, label TEXT, ts INTEGER, UNIQUE(bid,peer));
@@ -268,11 +271,15 @@ class Bot:
         media_reply=any(field in src for field in MEDIA)
         indirect=msg.get("forward_origin") or msg.get("via_bot")
         link=None if indirect else tiktok.parse_tt(msg.get("text",""))
+        if (link is not None or media_reply) and not self.active(owner):
+            return self.plans(owner)
         if link is not None:
             if self.refresh(bid)==owner:
                 return self.downloads.start(owner,link,peer,bid)
             return
         key="" if indirect else parse(msg.get("text",""),self.username)
+        if key in CARDS and not self.active(owner):
+            return self.plans(owner)
         if media_reply or key in CARDS:
             if self.refresh(bid)!=owner:
                 return self.notify(owner,"Нет разрешения на ответ. Проверьте /status.")
@@ -334,10 +341,55 @@ class Bot:
             return self.say(uid,f"Telegram не подтвердил отправку. Проверьте чат и права на ответы. Код {e.code}.")
         self.say(uid,"✓ Открытка отправлена — "+target[0])
 
+    def until(self,uid):
+        end=0
+        for ts,days in self.sql("SELECT ts,days FROM stars WHERE uid=? AND refunded=0 ORDER BY ts,rowid",(uid,)):
+            end=max(ts,end)+days*86400
+        return end
+
+    def active(self,uid):
+        return self.until(uid)>now()
+
+    def plans(self,uid):
+        end=self.until(uid)
+        status=("Доступ до "+time.strftime("%d.%m.%Y %H:%M UTC",time.gmtime(end))) if end>now() else "Подписка не активна"
+        return self.say(uid,"⭐ Подписка Astra\n"+status+"\n\nКоманды бота, отправка анимаций, TikTok и сохранение вложений. Для бизнес-команд подключите бота в Telegram.\n\nРазовая оплата без автосписаний. При продлении дни суммируются. Поддержка — /paysupport.",
+            keys([[button(f"{d} дней · {price} ⭐",f"buy:{d}")] for d,price in PLANS.items()]+([[button("Главное меню","start")]] if end>now() else [])))
+
+    def valid(self,uid,p):
+        return next((d for d,price in PLANS.items() if p.get("currency")=="XTR"
+            and p.get("total_amount")==price and p.get("invoice_payload")==f"astra1:{uid}:{d}"),None)
+
+    def record(self,m):
+        refund="refunded_payment" in m
+        p=m["refunded_payment" if refund else "successful_payment"]
+        uid=m["chat"]["id"]
+        days=self.valid(uid,p)
+        if not days or m["chat"]["type"]!="private" or m.get("business_connection_id"):
+            return
+        changed=self.sql("""INSERT INTO stars VALUES(?,?,?,?,?)
+            ON CONFLICT(charge) DO UPDATE SET refunded=1
+            WHERE excluded.refunded=1 AND stars.refunded=0 AND stars.uid=excluded.uid""",
+            (p["telegram_payment_charge_id"],uid,m["date"],days,int(refund))).rowcount
+        if changed:
+            if refund:
+                return self.notify(uid,"Платёж возвращён. Проверить срок — /subscribe.")
+            end=time.strftime("%d.%m.%Y %H:%M UTC",time.gmtime(self.until(uid)))
+            self.say(uid,f"✅ Оплата получена. Доступ до {end}.",home())
+
     def private(self,uid,action,mid=None):
         parts = action.split(":")
         cmd = parts[0]
         key = parts[1] if len(parts)>1 else ""
+        if cmd=="paysupport":
+            return self.say(uid,"Проверьте срок через /subscribe. По вопросам оплаты и возврата обратитесь к администраторам @VegasRateChat в личные сообщения. Не публикуйте чек в чате.")
+        if cmd=="buy" and key in map(str,PLANS):
+            title=f"Astra · {key} дней"
+            return self.api("sendInvoice",chat_id=uid,title=title,description="Доступ к командам бота. Без автосписаний. Продление добавляет дни к текущему сроку.",
+                payload=f"astra1:{uid}:{key}",provider_token="",currency="XTR",
+                start_parameter="subscribe",prices=[dict(label=title,amount=PLANS[int(key)])])
+        if cmd=="subscribe" or (cmd!="help" and not self.active(uid)):
+            return self.plans(uid)
         if cmd=="tt":
             return self.say(uid,tiktok.HELP)
         if cmd=="gallery":
@@ -419,7 +471,7 @@ class Bot:
             lines.append("Не удалось проверить подписку в "+" и ".join(unavailable)+". Telegram не предоставил данные об участниках. Если вы уже подписаны, вступать заново не нужно.")
         if missing:
             lines.append("Осталось присоединиться к "+" и ".join(missing)+".")
-        lines.append("Бот откроет доступ автоматически после подтверждения обеих подписок.")
+        lines.append("После вступления бот проверит доступ. Платные тарифы — от 79 ⭐ за 7 дней.")
         text="\n\n".join(lines)
         resume=destination if destination in MENU else "start"
         buttons=[]
@@ -448,6 +500,14 @@ class Bot:
         return False
 
     def handle(self,update):
+        if "pre_checkout_query" in update:
+            q=update["pre_checkout_query"]
+            ok=bool(self.valid(q["from"]["id"],q))
+            return self.api("answerPreCheckoutQuery",pre_checkout_query_id=q["id"],ok=ok,
+                **({} if ok else {"error_message":"Выберите тариф заново через /subscribe."}))
+        msg=update.get("message",{})
+        if "successful_payment" in msg or "refunded_payment" in msg:
+            return self.record(msg)
         if "my_chat_member" in update:
             event=update["my_chat_member"]
             if (event["chat"]["id"] in (-1004484035813,-1004470431772)
@@ -490,10 +550,12 @@ class Bot:
             link=tiktok.parse_tt(text)
             if link is not None:
                 if self.gate(uid,"tt"):
+                    if not self.active(uid):
+                        return self.plans(uid)
                     return self.downloads.start(uid,link)
                 return
             action=text[7:] if text.startswith("/start ") and text[7:] in CARDS else parse(text,self.username)
-            if self.gate(uid,action):
+            if action=="paysupport" or self.gate(uid,action):
                 return self.private(uid,action)
 
     def run(self):
@@ -526,6 +588,15 @@ class Bot:
                 delay = min(32,delay*2)
                 continue
             for update in updates:
+                # Persist idempotent receipts before acknowledging the update.
+                if {"successful_payment","refunded_payment"} & update.get("message",{}).keys():
+                    try:
+                        self.handle(update)
+                    except APIError as e:
+                        print(e,flush=True)
+                    offset=update["update_id"]+1
+                    self.sql("INSERT OR REPLACE INTO state VALUES(1,?,?)",(offset,now()))
+                    continue
                 # Claim before acting. Never replay an outgoing message after a crash.
                 offset = update["update_id"]+1
                 self.sql("INSERT OR REPLACE INTO state VALUES(1,?,?)",(offset,now()))
