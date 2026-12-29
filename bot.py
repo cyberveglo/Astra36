@@ -23,6 +23,9 @@ MENU = dict(subscribe="⭐ Подписка и срок доступа",paysuppo
             send="Отправить открытку",commands="Список команд",status="Проверить подключение",
             help="Как подключить бота",start="Главное меню")
 COMMANDS = [dict(command=k,description=v) for k,v in MENU.items()]
+ADMIN_COMMANDS=[dict(command=k,description=v) for k,v in {
+    "admin":"Панель владельца","stats":"Статистика","user":"Проверить доступ по ID",
+    "grant":"Добавить подарочные дни","revoke":"Снять подарочные дни"}.items()]
 UPDATES = ["pre_checkout_query","message","business_connection","business_message","callback_query","chat_member","my_chat_member"]
 SAVE = """В подключённом чате ответьте на фото, видео, кружок или голосовое любым сообщением до удаления. Используйте функцию «Ответить». Копия придёт сюда. Сначала запустите бота и получите согласие отправителя.
 
@@ -209,6 +212,8 @@ class Bot:
         self.db.executescript("""
             PRAGMA secure_delete=ON;
             CREATE TABLE IF NOT EXISTS stars(charge TEXT PRIMARY KEY,uid INTEGER,ts INTEGER,days INTEGER,refunded INTEGER);
+            CREATE TABLE IF NOT EXISTS gifts(uid INTEGER,ts INTEGER,days INTEGER);
+            CREATE INDEX IF NOT EXISTS gifts_user ON gifts(uid,ts);
             CREATE INDEX IF NOT EXISTS stars_user ON stars(uid,ts);
             CREATE TABLE IF NOT EXISTS links (bid TEXT PRIMARY KEY, owner INTEGER, enabled INTEGER);
             CREATE TABLE IF NOT EXISTS chats (id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -407,9 +412,42 @@ class Bot:
             return self.say(uid,f"Telegram не подтвердил отправку. Проверьте чат и права на ответы. Код {e.code}.")
         self.say(uid,"✓ Открытка отправлена — "+target[0])
 
+    def admin(self,uid,text):
+        if not self.owner_id or uid!=self.owner_id:
+            return
+        cmd,*args=text.split()
+        if cmd in ("admin","админ"):
+            return self.say(uid,"💎 Панель владельца\n/stats — подписки и оплаты\n/user ID — проверить доступ\n/grant ID дни — добавить от 1 до 3650 дней\n/revoke ID — убрать подарочные дни, сохранив оплаченные\n\nПример для 30 дней\n/grant 123456789 30",
+                            keys([[button("⭐ Статистика","owner_stats")]]))
+        if cmd=="stats":
+            users=self.sql("SELECT uid FROM stars UNION SELECT uid FROM gifts").fetchall()
+            active=sum(self.active(i) for i, in users if i!=uid)
+            sales=list(self.sql("SELECT days,count(*) FROM stars WHERE refunded=0 GROUP BY days"))
+            total=sum(PLANS[d]*n for d,n in sales)
+            links=self.sql("SELECT COUNT(DISTINCT owner) FROM links WHERE enabled=1").fetchone()[0]
+            return self.say(uid,f"⭐ Статистика\nАктивные подписки без владельца — {active}\nОплаты без возвратов — {sum(n for _,n in sales)}\nСумма по тарифам — {total} ⭐\nПодключённые бизнес-аккаунты — {links}")
+        if (len(args)!=(2 if cmd=="grant" else 1) or not re.fullmatch("[1-9][0-9]{0,15}",args[0])
+                or int(args[0])>=2**52):
+            return self.say(uid,"Проверьте Telegram ID и формат команды в /admin.")
+        target=int(args[0])
+        if target==uid:
+            return self.say(uid,"У владельца всегда безлимитный доступ.")
+        result=""
+        if cmd=="grant":
+            if not re.fullmatch("[1-9][0-9]{0,3}",args[1]) or int(args[1])>3650:
+                return self.say(uid,"Укажите от 1 до 3650 дней.")
+            self.sql("INSERT INTO gifts VALUES(?,?,?)",(target,now(),int(args[1])))
+            result=f"Добавлено дней — {args[1]}.\n"
+        elif cmd=="revoke":
+            self.sql("DELETE FROM gifts WHERE uid=?",(target,))
+            result="Подарочные дни сняты. Оплаченные периоды сохранены.\n"
+        expiry=self.until(target)
+        status=time.strftime("Доступ до %d.%m.%Y %H:%M UTC",time.gmtime(expiry)) if expiry>now() else "Нет активной подписки"
+        return self.say(uid,f"{result}Telegram ID {target}\n{status}")
+
     def until(self,uid):
         end=0
-        for ts,days in self.sql("SELECT ts,days FROM stars WHERE uid=? AND refunded=0 ORDER BY ts,rowid",(uid,)):
+        for ts,days in self.sql("""SELECT ts,days FROM stars WHERE uid=? AND refunded=0 UNION ALL SELECT ts,days FROM gifts WHERE uid=? ORDER BY ts""",(uid,uid)):
             end=max(ts,end)+days*86400
         return end
 
@@ -609,6 +647,8 @@ class Bot:
             except APIError:
                 pass
             action=cb.get("data","")
+            if action=="owner_stats":
+                return self.admin(uid,"stats")
             checking=action.startswith("check:")
             if checking:
                 action=action[6:]
@@ -619,6 +659,10 @@ class Bot:
             return
         if now()-m.get("date",0)<600:
             text = m.get("text","").strip()
+            if re.match(r"^[./](admin|админ|stats|user|grant|revoke)(?:\s|$)",text.lower()):
+                if m.get("forward_origin") or m.get("via_bot"):
+                    return
+                return self.admin(uid,text[1:].lower())
             link=tiktok.parse_tt(text)
             if link is not None:
                 if self.gate(uid,"tt"):
