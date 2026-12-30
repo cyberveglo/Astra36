@@ -5,3 +5,4 @@ token*
 *.sqlite*
 art/draw
 art/*.raw
+*.session*

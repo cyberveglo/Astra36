@@ -24,7 +24,7 @@ MENU = dict(subscribe="⭐ Подписка и срок доступа",paysuppo
             help="Как подключить бота",start="Главное меню")
 COMMANDS = [dict(command=k,description=v) for k,v in MENU.items()]
 ADMIN_COMMANDS=[dict(command=k,description=v) for k,v in {
-    "admin":"Панель владельца","stats":"Статистика","user":"Проверить доступ по ID",
+    "admin":"Панель владельца","online":"Таймер онлайна","offline":"Остановить онлайн","stats":"Статистика","user":"Проверить доступ по ID",
     "grant":"Добавить подарочные дни","revoke":"Снять подарочные дни"}.items()]
 UPDATES = ["pre_checkout_query","message","business_connection","business_message","callback_query","chat_member","my_chat_member"]
 SAVE = """В подключённом чате ответьте на фото, видео, кружок или голосовое любым сообщением до удаления. Используйте функцию «Ответить». Копия придёт сюда. Сначала запустите бота и получите согласие отправителя.
@@ -416,9 +416,29 @@ class Bot:
         if not self.owner_id or uid!=self.owner_id:
             return
         cmd,*args=text.split()
+        if cmd in ("online","онлайн","offline","оффлайн","офлайн"):
+            value=" ".join(args).replace(" ","")
+            if cmd in ("offline","оффлайн","офлайн"):
+                value="0"
+            if not value:
+                return self.say(uid,f"⚡ Онлайн · только для владельца\nВыберите срок или напишите .онлайн 45 мин или .онлайн 2ч. Новый таймер заменяет предыдущий.\n\nСначала запустите программу на своём компьютере или VPS. Ваш ID для настройки — {uid}. Подтверждение придёт в Избранное.",
+                    keys([[button(label,"presence:"+v) for label,v in row] for row in [
+                        [("15 мин","15"),("30 мин","30")],[("1 час","60"),("2 часа","120")],
+                        [("8 часов","480"),("24/7","24/7")],[("❌ Остановить","0")]]]+
+                        [[{"text":"Настройка","url":"https://github.com/cyberveglo/Astra36/blob/main/ONLINE.md"}]]))
+            if value!="24/7":
+                match=re.fullmatch(r"([0-9]{1,4})(мин|м|ч|час|часа|часов|h|m)?",value)
+                if not match:
+                    return self.say(uid,"Напишите /online 15 или /online 2ч.")
+                minutes=int(match[1])*(60 if match[2] and match[2][0] in "чh" else 1)
+                if minutes>1440:
+                    return self.say(uid,"Выберите до 1440 минут или /online 24/7.")
+                value=str(minutes)
+            duration="стоп" if value=="0" else value if value=="24/7" else value+" мин"
+            return self.say(uid,f"⚡ Команда онлайн — {duration}\nДля выполнения нужна запущенная программа. Проверьте Избранное.")
         if cmd in ("admin","админ"):
-            return self.say(uid,"💎 Панель владельца\n/stats — подписки и оплаты\n/user ID — проверить доступ\n/grant ID дни — добавить от 1 до 3650 дней\n/revoke ID — убрать подарочные дни, сохранив оплаченные\n\nПример для 30 дней\n/grant 123456789 30",
-                            keys([[button("⭐ Статистика","owner_stats")]]))
+            return self.say(uid,"💎 Панель владельца\n/online — таймер онлайна\n/stats — подписки и оплаты\n/user ID — проверить доступ\n/grant ID дни — добавить от 1 до 3650 дней\n/revoke ID — убрать подарочные дни, сохранив оплаченные\n\nПример для 30 дней\n/grant 123456789 30",
+                            keys([[button("⚡ Онлайн","presence:")],[button("⭐ Статистика","owner_stats")]]))
         if cmd=="stats":
             users=self.sql("SELECT uid FROM stars UNION SELECT uid FROM gifts").fetchall()
             active=sum(self.active(i) for i, in users if i!=uid)
@@ -647,6 +667,8 @@ class Bot:
             except APIError:
                 pass
             action=cb.get("data","")
+            if action.startswith("presence:"):
+                return self.admin(uid,"online "+action[9:])
             if action=="owner_stats":
                 return self.admin(uid,"stats")
             checking=action.startswith("check:")
@@ -659,7 +681,7 @@ class Bot:
             return
         if now()-m.get("date",0)<600:
             text = m.get("text","").strip()
-            if re.match(r"^[./](admin|админ|stats|user|grant|revoke)(?:\s|$)",text.lower()):
+            if re.match(r"^[./](online|онлайн|offline|офлайн|оффлайн|admin|админ|stats|user|grant|revoke)(?:\s|$)",text.lower()):
                 if m.get("forward_origin") or m.get("via_bot"):
                     return
                 return self.admin(uid,text[1:].lower())

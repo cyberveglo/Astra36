@@ -33,3 +33,13 @@ class Admin(unittest.TestCase):
         self.assertEqual(self.b.until(22),end)
         self.send("/grant 23 -1")
         self.assertFalse(self.b.active(23))
+
+    def test_presence(self):
+        self.send("/online 24/7",11)
+        self.api.assert_not_called()
+        self.send(".онлайн 2 часа")
+        self.assertIn("120 мин",self.api.call_args.kwargs["text"])
+        self.send("/offline")
+        self.assertIn("стоп",self.api.call_args.kwargs["text"])
+        self.send("/online")
+        self.assertIn("presence:15",str(self.api.call_args.kwargs))
